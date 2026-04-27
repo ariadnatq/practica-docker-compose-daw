@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  db-mysql:
+    image: mysql:8.0
+    container_name: contenedor-mysql-daw
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: base_datos_practica
+      MYSQL_USER: usuario_alumno
+      MYSQL_PASSWORD: mi_password_segura
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  backend-api:
+    image: node:18
+    container_name: contenedor-api-node
+    restart: always
+    depends_on:
+      - db-mysql
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db-mysql
+      DB_USER: usuario_alumno
+      DB_PASS: mi_password_segura
+      DB_NAME: base_datos_practica
+    command: >
+      bash -c "npm install mysql2 && node -e \"
+      const mysql = require('mysql2');
+      const connection = mysql.createConnection({
+        host: process.env.DB_HOST,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASS,
+        database: process.env.DB_NAME
+      });
+      connection.connect(err => {
+        if (err) console.error('Error conectando: ' + err.stack);
+        else console.log('¡Conectado a MySQL con éxito!');
+      });
+      \""
+
+  adminer-tool:
+    image: adminer:latest
+    container_name: contenedor-adminer-daw
+    restart: always
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db-mysql
+
+volumes:
+  mysql_data:
